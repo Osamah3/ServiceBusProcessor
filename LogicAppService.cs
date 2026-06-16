@@ -29,6 +29,11 @@ public class LogicAppService
         var vaultUrl = _configuration["KeyVaultUrl"];
         var clientId = _configuration["ManagedIdentityClientId"];
 
+        if (string.IsNullOrEmpty(vaultUrl))
+        {
+            throw new InvalidOperationException("KeyVaultUrl is not configured.");
+        }
+
         _logger.LogInformation("Fetching LogicAppUrl from Key Vault: {VaultUrl}", vaultUrl);
 
         var credential = new DefaultAzureCredential(
