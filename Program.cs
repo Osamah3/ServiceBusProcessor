@@ -1,14 +1,25 @@
-using Azure.Monitor.OpenTelemetry.Exporter;
-using Microsoft.Azure.Functions.Worker;
-using Microsoft.Azure.Functions.Worker.Builder;
-using Microsoft.Azure.Functions.Worker.OpenTelemetry;
-using Microsoft.Extensions.DependencyInjection;
+using Azure.Identity;
 using Microsoft.Extensions.Hosting;
-using OpenTelemetry;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 
-var builder = FunctionsApplication.CreateBuilder(args);
+var host = new HostBuilder()
+    .ConfigureFunctionsWorkerDefaults()
+    .ConfigureServices((context, services) =>
+    {
+        var configuration = context.Configuration;
+        var clientId = configuration["ManagedIdentityClientId"];
 
-builder.ConfigureFunctionsWebApplication();
-builder.Services.AddHttpClient<LogicAppService>();
+        var credential = new DefaultAzureCredential(
+            new DefaultAzureCredentialOptions
+            {
+                ManagedIdentityClientId = clientId
+            });
 
-builder.Build().Run();
+        services.AddSingleton(credential);
+        services.AddHttpClient<LogicAppService>();
+        services.AddSingleton<LogicAppService>();
+    })
+    .Build();
+
+await host.RunAsync();
